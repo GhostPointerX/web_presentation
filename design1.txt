@@ -1,0 +1,244 @@
+================================================================================
+AQUATRACE — BACKGROUND PATTERN DESIGN SPEC
+Satellite Oil Spill Detection & AIS Vessel Correlation Engine
+================================================================================
+
+All values below are taken directly from the shipped code. Each pattern lists
+its purpose, exact geometry, colors, opacity, layering and a copy-paste snippet.
+
+--------------------------------------------------------------------------------
+0. COLOR TOKENS USED BY PATTERNS
+--------------------------------------------------------------------------------
+  Cream canvas ........ #F6F4EE
+  Stark black ......... #111111
+  Deep oceanic navy ... #0F2537
+  Map abyss ........... #091522
+  Sky blue accent ..... #00A8E8
+  Light cyan (ticks) .. #7DD3FC
+  Sand gold ........... #D4A373
+  Crimson ............. #EF4444
+  Tracker blue ........ #3B9EFF
+  Tracker glass ....... #0A0E16 @ 82%
+
+
+================================================================================
+1. HERO — ORTHOGRAPHIC COORDINATE GRID (Background plane, Z -100px)
+================================================================================
+Location ....... Hero section behind "THE OCEAN IS WATCHING."
+Surface ........ Cream #F6F4EE
+Ink color ...... #0F2537 (navy)
+Layer opacity .. 12% (whole SVG layer)
+Size ........... 130% of hero, offset -15% on every side (bleeds past edges
+                 so parallax tilt never reveals an edge)
+Depth .......... transform: translateZ(-100px) inside a preserve-3d stage
+                 with perspective: 1200px. Stage tilts on mouse move:
+                 rotateX(y * -3deg) rotateY(x * 4deg), 700ms
+                 cubic-bezier(0.2, 0.8, 0.2, 1).
+
+A) Grid tile
+   Cell ................ 64 x 64 px
+   Grid line ........... 1px, top + left edge of each cell (M64 0 H0 V64)
+   Center crosshair .... "+" tick, 8px long, 1.5px stroke, at (32, 32)
+
+B) Bathymetric depth contours
+   Count ............... 7 flowing S-curves, stacked vertically
+   Stroke .............. 1.5px, no fill
+   Path (i = 1..7) ..... M-50 (120+70i)
+                         C 300 (40+80i), 600 (260+50i), 900 (140+70i)
+                         S 1500 (60+80i), 2200 (200+60i)
+
+C) Longitude tick labels
+   Font ................ Space Mono Bold 11px
+   Placement ........... y = 40, x = 40 + 256i (i = 0..7)
+   Text ................ 40.0°E, 41.5°E, 43.0°E ... (+1.5° per step)
+
+Snippet (SVG):
+  <svg class="hero-bg" style="color:#0F2537;opacity:.12">
+    <defs>
+      <pattern id="hero-grid" width="64" height="64" patternUnits="userSpaceOnUse">
+        <path d="M64 0H0V64" fill="none" stroke="currentColor" stroke-width="1"/>
+        <path d="M32 28v8M28 32h8" stroke="currentColor" stroke-width="1.5"/>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#hero-grid)"/>
+  </svg>
+
+
+================================================================================
+2. LIVE SATELLITE RADAR & AIS MAP — 2.5D OCEAN PLANE
+================================================================================
+Location ....... Left 2/3 map viewport (height 460px)
+Viewport bg .... #091522
+Perspective .... 1000px on viewport
+Plane .......... 1000 x 700 px, transform:
+                 translate(-50%, -46%) rotateX(48deg) rotateZ(-22deg)
+                 (+/- 4deg mouse tilt, 600ms ease)
+
+A) Abyss radial gradient (plane fill)
+   radialGradient cx 50% cy 50% r 60%
+   0%   #0F2537
+   100% #091522
+
+B) Viewport glow overlay (not tilted)
+   radial-gradient(ellipse at 55% 55%, rgba(0,168,232,0.16), transparent 60%)
+
+C) Bathymetric contour ellipses
+   Count ...... 5 concentric ellipses
+   Radii ...... r = 80, 150, 220, 290, 360  -> rx = r * 1.5, ry = r
+   Center ..... (540 - 10i, 360 + 6i), rotated (-12 + 3i) deg
+   Stroke ..... #00A8E8 @ 14%, no fill
+
+D) Two-level coordinate grid
+   Minor tile .. 25 x 25 px, 1px line #00A8E8 @ 8%
+   Major tile .. 100 x 100 px, 1px line #00A8E8 @ 28%
+   Crosshair ... 8px "+" at every major intersection, #7DD3FC, 1.5px
+   Border ...... 2px #00A8E8 @ 60% around the whole plane
+
+E) Lat / Long labels on plane
+   Font ........ Space Mono Bold 12px, #7DD3FC @ 60%
+   Latitude .... x = 8,  y = 100i + 18 -> 15.2°N, 14.9°N ... (-0.3° step)
+   Longitude ... y = 692, x = 100i + 6 -> 41.55°E ... (+0.15° step)
+
+F) Radar scan sweep (HUD, not tilted)
+   Band height . 96px
+   Fill ........ linear-gradient(to bottom, transparent, #00A8E8 @ 10%, transparent)
+   Motion ...... translateY(-100%) -> translateY(460px), 5s linear infinite
+
+G) Center crosshair (HUD)
+   40 x 40px, 1px lines #00A8E8 @ 50%
+
+Snippet (SVG):
+  <pattern id="grid-s" width="25" height="25" patternUnits="userSpaceOnUse">
+    <path d="M25 0H0V25" fill="none" stroke="#00A8E8" stroke-opacity=".08"/>
+  </pattern>
+  <pattern id="grid-l" width="100" height="100" patternUnits="userSpaceOnUse">
+    <rect width="100" height="100" fill="url(#grid-s)"/>
+    <path d="M100 0H0V100" fill="none" stroke="#00A8E8" stroke-opacity=".28"/>
+    <path d="M-4 0h8M0-4v8" stroke="#7DD3FC" stroke-width="1.5"/>
+  </pattern>
+
+
+================================================================================
+3. OIL SLICK SURFACE (inside map plane)
+================================================================================
+Extrusion ...... 4 stacked copies at translateZ 0 / 2 / 4 / 6px, fill #050D16,
+                 stroke #00A8E8 @ (20% + z * 4%), 2px
+Top surface .... translateZ(8px), iridescent linear gradient (0,0 -> 1,1):
+                   0%   #0B1B2A
+                   35%  #00A8E8 @ 55%  (animated: #00A8E8 -> #7C3AED ->
+                                        #D4A373 -> #00A8E8, 8s linear loop)
+                   60%  #1A1030
+                   85%  #D4A373 @ 45%
+                   100% #0B1B2A
+Ripples ........ 5 clipped ellipses (r = 30..150, rx = r*1.6), #F6F4EE @ 18%,
+                 expanding ping animation 4s, staggered 12ms * r
+Edge caustic ... 5px #00A8E8 @ 45% + 1.5px #7DD3FC on top
+Forecast plume . linear gradient #00A8E8 @ 55% -> 0%, opacity pulse 35% <-> 60%, 3s
+
+
+================================================================================
+4. HOLOGRAPHIC SHIP BLUEPRINT — ISOMETRIC DIAMOND GRID
+================================================================================
+Location ....... "Highest-Ranked Candidate" card preview (100% x 130px)
+Background ..... #0F2537, border 2px #111111
+Tile ........... 24 x 14 px diamond
+Path ........... M0 7 L12 0 L24 7 L12 14 Z
+Stroke ......... #00A8E8, 0.5px, layer opacity 30%
+Crosshairs ..... dashed (2 3) #00A8E8 @ 35%, 0.6px, plus r=48 reticle circle
+
+Snippet (SVG):
+  <pattern id="iso" width="24" height="14" patternUnits="userSpaceOnUse">
+    <path d="M0 7 L12 0 L24 7 L12 14 Z" fill="none" stroke="#00A8E8" stroke-width=".5"/>
+  </pattern>
+
+
+================================================================================
+5. HAZARD STRIPE PROGRESS FILL (Drift Alignment meter)
+================================================================================
+Location ....... Sea State panel, "Drift Alignment" cell
+Track .......... 12px tall, 1px border #F6F4EE @ 60%, on #0F2537
+Fill ........... repeating-linear-gradient(135deg,
+                   #00A8E8 0 6px,
+                   #0F2537 6px 9px)
+Width .......... 98%
+
+
+================================================================================
+6. HERO 3D VESSEL TWIN — SKY & OCEAN BACKDROP (WebGL)
+================================================================================
+A) Sky gradient (vertical, top -> bottom)
+   0%    #163D5C   upper sky
+   62%   #8FB3C4   horizon haze
+   72%   #E8D3B0   warm horizon glow band
+   100%  #8FB3C4
+
+B) Ocean shader colors
+   Deep water ........ #06202F
+   Sky reflection .... #2F6487 (zenith) blended to #8FB3C4 (horizon)
+   Fresnel ........... 0.03 + 0.97 * (1 - N·V)^5
+   Sun glint ......... warm #FFEBCC, exponent 220 (open water) / 900 (slick)
+   Foam .............. #EBF2F5, fbm-noise masked, flowing aft
+   Distance haze ..... fades to #8FB3C4 between 12 and 42 units
+
+C) Oil slick film
+   Thin-film iridescence: 0.5 + 0.5 * cos(2π * (thickness + [0, .33, .67]))
+   Ripple amplitude damped to ~10% inside slick (mirrors SAR dark-spot physics)
+
+D) Lighting
+   Hemisphere ........ sky #CFE3EE / ground #0B2233, 0.9
+   Sun ............... #FFE7C4, 3.2, low from aft-port, soft shadows
+   Fill .............. #9FC8E0, 0.8
+   Tone mapping ...... ACES Filmic, exposure 1.05
+
+
+================================================================================
+7. MARQUEE TICKER RIBBON
+================================================================================
+Background ..... solid #111111
+Separator ...... "///" in #F6F4EE @ 30% between items, 32px side padding
+Motion ......... translateX(0 -> -50%), 38s linear infinite, pauses on hover
+
+
+================================================================================
+8. LIVE AIS TRACKER PAGE (/tracker) — DARK SATELLITE BACKDROP
+================================================================================
+A) Basemap
+   Source ........... Esri World Imagery raster tiles
+   Base fill ........ #04070C
+   Raster filters ... brightness-max 0.52, saturation -0.45,
+                      contrast +0.12, hue-rotate +8deg
+
+B) Edge vignette
+   radial-gradient(ellipse at center, transparent 55%, rgba(4,7,12,0.55))
+
+C) Graticule
+   Spacing .......... every 30° longitude and latitude (±60°)
+   Line ............. 1px #3B9EFF @ 18%, dash [2, 3]
+
+D) Glass surfaces (rail, search, chips, buttons)
+   Fill ............. #0A0E16 @ 82%
+   Blur ............. backdrop-filter: blur(12px)
+   Border ........... 1px #FFFFFF @ 8% (#FFFFFF14)
+   Shadow (floating)  0 8px 30px rgba(0,0,0,0.35)
+
+
+================================================================================
+9. LAYERING ORDER (front -> back)
+================================================================================
+  Dashboard hero
+    +40px   KPI card strip (foreground)
+    +20px   3D vessel twin panel
+      0px   Headline + copy (midground)
+   -100px   Coordinate grid + contours + longitude ticks @ 12%
+            Cream canvas #F6F4EE
+
+  Map viewport
+    HUD       scan sweep, crosshair, telemetry chips, legend
+    +8px      slick top surface + labels
+    0-6px     slick extrusion layers / ribbons / vessel marker
+    0px       grid-l + grid-s, contours, abyss gradient
+    viewport  #091522 + cyan radial glow
+
+================================================================================
+END OF SPEC
+================================================================================
